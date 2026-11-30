@@ -1,0 +1,8 @@
+[Unit]
+Description=Nexus Repository (libraries) pod
+
+[Kube]
+Yaml=%h/infra/nexus/nexus-pod.yaml
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=zot OCI registry pod
+
+[Kube]
+Yaml=%h/infra/zot/zot-pod.yaml
+ConfigMap=%h/infra/zot/zot-config.yaml
+
+[Install]
+WantedBy=default.target

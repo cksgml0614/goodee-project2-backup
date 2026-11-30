@@ -1,0 +1,6 @@
+.netrc
+.pypirc
+*.secret
+*.key
+*.pem
+.env

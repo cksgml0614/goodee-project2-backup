@@ -1,0 +1,8 @@
+[Unit]
+Description=Gitea + PostgreSQL pod
+
+[Kube]
+Yaml=%h/infra/gitea/gitea-pod.yaml
+
+[Install]
+WantedBy=default.target
