@@ -9,3 +9,5 @@
 - 파일 배치: repo-server/{gitea,zot,nexus} → ~/infra/…, quadlet/*.kube → ~/.config/containers/systemd/, podman/registries.conf → ~/.config/containers/
 - 비밀값은 저장소에 없음: Podman secret `gitea-db`, ~/.netrc(pip-reader), ~/.pypirc(pypi-uploader), 관리자 비밀번호
 - TODO: 설치·설정 스크립트화(linger, firewalld 3300·2222·5000·8081, hosts, kube 네트워크 172.20.0.0/24, Nexus REST 설정) → 이후 Ansible
+
+- 백업: GitHub 비공개 저장소 cksgml0614/goodee-project2-backup (branch: platform) — 외부 보관용, 서비스 동작과 무관
