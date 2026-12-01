@@ -1,0 +1,8 @@
+[Unit]
+Description=devpi (Python libraries) pod
+
+[Kube]
+Yaml=%h/platform/repo-server/devpi/devpi-pod.yaml
+
+[Install]
+WantedBy=default.target

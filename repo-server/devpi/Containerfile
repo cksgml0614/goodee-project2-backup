@@ -1,0 +1,12 @@
+FROM docker.io/library/python:3.11-slim
+
+# devpi 설치 (Nexus 경유, 마지막 1회)
+ARG PIP_INDEX_URL=http://nexus.zerodefect.internal:8081/repository/pypi-group/simple
+ARG PIP_TRUSTED_HOST=nexus.zerodefect.internal
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    pip install --no-cache-dir devpi-server devpi-web devpi-client
+
+# 시작: 처음이면 초기화 후 서버 실행
+COPY start.sh /start.sh
+EXPOSE 3141
+CMD ["sh", "/start.sh"]

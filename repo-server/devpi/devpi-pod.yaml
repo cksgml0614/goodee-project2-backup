@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: devpi
+spec:
+  restartPolicy: Always
+  containers:
+  - name: server
+    image: registry.zerodefect.internal:5000/zerodefect/devpi:6.21.0
+    ports:
+    - containerPort: 3141
+      hostPort: 3141
+    env:
+    - name: DEVPI_ROOT_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: devpi-root
+          key: password
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: devpi-data
