@@ -1,0 +1,58 @@
+- name: Initialize the control plane
+  hosts: control
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: Write kubeadm config
+      ansible.builtin.template:
+        src: kubeadm-config.yaml.j2
+        dest: /etc/kubernetes/kubeadm-config.yaml
+        mode: "0600"
+
+    - name: Run kubeadm init
+      ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm-config.yaml
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Make kube folder for user
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.kube"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0700"
+
+    - name: Copy admin kubeconfig for user
+      ansible.builtin.copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "/home/{{ ansible_user }}/.kube/config"
+        remote_src: true
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0600"
+
+    - name: Install Calico operator
+      ansible.builtin.command: >-
+        kubectl create -f
+        https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/tigera-operator.yaml
+      register: calico_operator
+      changed_when: calico_operator.rc == 0
+      failed_when:
+        - calico_operator.rc != 0
+        - "'AlreadyExists' not in calico_operator.stderr"
+
+    - name: Write Calico settings
+      ansible.builtin.template:
+        src: calico-resources.yaml.j2
+        dest: /etc/kubernetes/calico-resources.yaml
+        mode: "0644"
+
+    - name: Apply Calico settings
+      ansible.builtin.command: kubectl apply -f /etc/kubernetes/calico-resources.yaml
+      register: calico_apply
+      changed_when: "'configured' in calico_apply.stdout or 'created' in calico_apply.stdout"
+
+    - name: Wait for control node ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=300s
+      changed_when: false

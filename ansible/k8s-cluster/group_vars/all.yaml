@@ -1,0 +1,8 @@
+#ansible 변수 관리
+k8s_version: "1.33"
+k8s_patch_version: "1.33.13"
+crio_patch_version: "1.33.13"
+control_plane_endpoint: k8s-api.zerodefect.internal
+registry_name: registry.zerodefect.internal
+pod_network_cidr: 192.168.0.0/16
+calico_version: v3.31.7

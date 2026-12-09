@@ -1,0 +1,37 @@
+# templates/calico-resources.yaml.j2
+#
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    ipPools:
+      - name: default-ipv4-ippool
+        allowedUses:
+          - Workload
+          - Tunnel
+        assignmentMode: Automatic
+        blockSize: 26
+        cidr: "{{ pod_network_cidr }}"
+        disableBGPExport: false
+        disableNewAllocations: false
+        encapsulation: VXLAN
+        natOutgoing: Enabled
+        nodeSelector: all()
+---
+apiVersion: operator.tigera.io/v1
+kind: APIServer
+metadata:
+  name: default
+spec: {}
+---
+apiVersion: operator.tigera.io/v1
+kind: Goldmane
+metadata:
+  name: default
+---
+apiVersion: operator.tigera.io/v1
+kind: Whisker
+metadata:
+  name: default

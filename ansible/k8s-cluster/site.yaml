@@ -1,0 +1,3 @@
+- ansible.builtin.import_playbook: node-prep.yaml
+- ansible.builtin.import_playbook: init.yaml
+- ansible.builtin.import_playbook: join.yaml

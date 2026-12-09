@@ -1,29 +1,36 @@
+# node-prep.yaml
+# 노드 구성
 - name: Prepare Kubernetes nodes
   hosts: k8s
   become: true
   tasks:
+    # swap on/off 확인
     - name: Turn off swap now
       ansible.builtin.command: swapoff -a
       when: ansible_swaptotal_mb > 0
-
+      
+    # 재부팅시 swap on 방지
     - name: Comment out swap in fstab
       ansible.builtin.replace:
         path: /etc/fstab
         regexp: '^([^#].*\sswap\s.*)$'
         replace: '# \1'
-
+        
+    # SELinux 허용 모드(permissive): 차단하지 않고 위반만 기록
     - name: Set SELinux permissive
       ansible.posix.selinux:
         policy: targeted
         state: permissive
-
+        
+    # 커널 모듈 재부팅 설정(overlay,br_netfilter)
     - name: Load kernel modules at boot
       ansible.builtin.copy:
         dest: /etc/modules-load.d/k8s.conf
         content: |
           overlay
           br_netfilter
-
+          
+    # 커널 모듈 활성화(overlay,br_netfilter)
     - name: Load kernel modules now
       community.general.modprobe:
         name: "{{ item }}"
@@ -32,6 +39,7 @@
         - overlay
         - br_netfilter
 
+    # 스위치 설정(L3)
     - name: Set sysctl for Kubernetes
       ansible.posix.sysctl:
         name: "{{ item }}"
@@ -43,9 +51,11 @@
         - net.bridge.bridge-nf-call-ip6tables
         - net.ipv4.ip_forward
 
+    # 엔서블 확인?
     - name: Read service list
       ansible.builtin.service_facts:
-
+    
+    # 방화벽 비활성화
     - name: Keep firewalld off
       ansible.builtin.systemd:
         name: firewalld
@@ -53,14 +63,16 @@
         enabled: false
       when: "'firewalld.service' in ansible_facts.services"
 
+    # 호스트 설정
     - name: Add cluster names to hosts
       ansible.builtin.blockinfile:
         path: /etc/hosts
         marker: "# {mark} zerodefect cluster"
         block: |
-          {{ hostvars[groups['control'][0]].ansible_host }} {{ api_endpoint_name }}
-          {{ registry_ip }} {{ registry_name }}
+          {{ hostvars[groups['control'][0]].ansible_host }} {{ control_plane_endpoint }}
+          {{ hostvars[groups['registry'][0]].ansible_host }} {{ registry_name }}
 
+    # Kubernetes 저장소 설정
     - name: Add Kubernetes repo
       ansible.builtin.yum_repository:
         name: kubernetes
@@ -74,7 +86,8 @@
           - kubectl
           - cri-tools
           - kubernetes-cni
-
+          
+    # CRI-O 런타임 저장소 설정
     - name: Add CRI-O repo
       ansible.builtin.yum_repository:
         name: cri-o
@@ -82,7 +95,8 @@
         baseurl: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/v{{ k8s_version }}/rpm/"
         gpgcheck: true
         gpgkey: "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/v{{ k8s_version }}/rpm/repodata/repomd.xml.key"
-
+    
+    # CRI-O, Kubernetes 설치
     - name: Install CRI-O and Kubernetes packages
       ansible.builtin.dnf:
         name:
@@ -93,7 +107,8 @@
           - cri-tools
         state: present
         disable_excludes: kubernetes
-
+    
+    # CRI-O 런타임, kubelet 실행
     - name: Start CRI-O and kubelet
       ansible.builtin.systemd:
         name: "{{ item }}"

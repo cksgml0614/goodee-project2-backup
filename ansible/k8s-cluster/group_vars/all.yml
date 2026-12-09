@@ -1,6 +1,0 @@
-k8s_version: "1.33"
-k8s_patch_version: "1.33.13"
-crio_patch_version: "1.33.13"
-api_endpoint_name: k8s-api.zerodefect.internal
-registry_name: registry.zerodefect.internal
-registry_ip: 10.250.251.169
