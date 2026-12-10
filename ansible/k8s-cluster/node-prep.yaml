@@ -51,7 +51,7 @@
         - net.bridge.bridge-nf-call-ip6tables
         - net.ipv4.ip_forward
 
-    # 엔서블 확인?
+    # 
     - name: Read service list
       ansible.builtin.service_facts:
     
@@ -108,6 +108,16 @@
         state: present
         disable_excludes: kubernetes
     
+    - name: Trust zot registry over http
+      ansible.builtin.copy:
+        dest: /etc/containers/registries.conf.d/zerodefect.conf
+        content: |
+          [[registry]]
+          location = "{{ registry_name }}:{{ registry_port }}"
+          insecure = true
+        mode: "0644"
+      notify: Restart CRI-O
+
     # CRI-O 런타임, kubelet 실행
     - name: Start CRI-O and kubelet
       ansible.builtin.systemd:
@@ -117,3 +127,9 @@
       loop:
         - crio
         - kubelet
+
+  handlers:
+    - name: Restart CRI-O
+      ansible.builtin.systemd:
+        name: crio
+        state: restarted

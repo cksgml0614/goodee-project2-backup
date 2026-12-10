@@ -1,8 +1,11 @@
 #ansible 변수 관리
-k8s_version: "1.33"
-k8s_patch_version: "1.33.13"
-crio_patch_version: "1.33.13"
-control_plane_endpoint: k8s-api.zerodefect.internal
-registry_name: registry.zerodefect.internal
-pod_network_cidr: 192.168.0.0/16
-calico_version: v3.31.7
+k8s_version: "1.33"                                  # node-prep
+k8s_patch_version: "1.33.13"                         # node-prep, kubeadm-config
+crio_patch_version: "1.33.13"                        # node-prep
+control_plane_endpoint: k8s-api.zerodefect.internal  # node-prep, kubeadm-config
+registry_name: registry.zerodefect.internal          # node-prep
+registry_port: 5000                                  # node-prep
+pod_network_cidr: 192.168.0.0/16                     # kubeadm-config, calico-resources
+calico_version: v3.31.7                              # init
+local_path_version: v0.0.38                          # addons
+metrics_server_version: v0.8.1                       # addons

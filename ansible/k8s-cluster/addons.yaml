@@ -1,0 +1,63 @@
+- name: Install cluster add-ons
+  hosts: control
+  become: false
+  tasks:
+    - name: Install pip
+      ansible.builtin.dnf:
+        name: python3-pip
+        state: present
+      become: true
+
+    - name: Install Python Kubernetes client
+      ansible.builtin.pip:
+        name: 
+          - kubernetes
+          - oauthlib>=3.2
+        state: present
+      become: true
+
+    - name: Make addons folder
+      ansible.builtin.file:
+        path: ~/addons
+        state: directory
+        mode: "0755"
+
+    - name: Download local-path manifest
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/rancher/local-path-provisioner/{{ local_path_version }}/deploy/local-path-storage.yaml"
+        dest: "~/addons/local-path-storage-{{ local_path_version }}.yaml"
+        mode: "0644"
+
+    - name: Install local-path provisioner
+      kubernetes.core.k8s:
+        src: "~/addons/local-path-storage-{{ local_path_version }}.yaml"
+        state: present
+        wait: true
+
+    - name: Make local-path the default StorageClass
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: storage.k8s.io/v1
+          kind: StorageClass
+          metadata:
+            name: local-path
+            annotations:
+              storageclass.kubernetes.io/is-default-class: "true"
+    - name: Download metrics-server manifest
+      ansible.builtin.get_url:
+        url: "https://github.com/kubernetes-sigs/metrics-server/releases/download/{{ metrics_server_version }}/components.yaml"
+        dest: "~/addons/metrics-server-{{ metrics_server_version }}.yaml"
+        mode: "0644"
+
+    - name: Allow self-signed kubelet certificates
+      ansible.builtin.lineinfile:
+        path: "~/addons/metrics-server-{{ metrics_server_version }}.yaml"
+        insertafter: "--metric-resolution="
+        line: "        - --kubelet-insecure-tls"
+
+    - name: Install metrics-server
+      kubernetes.core.k8s:
+        src: "~/addons/metrics-server-{{ metrics_server_version }}.yaml"
+        state: present
+        wait: true
