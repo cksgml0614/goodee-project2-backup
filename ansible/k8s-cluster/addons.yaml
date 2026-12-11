@@ -10,7 +10,7 @@
 
     - name: Install Python Kubernetes client
       ansible.builtin.pip:
-        name: 
+        name:
           - kubernetes
           - oauthlib>=3.2
         state: present
@@ -44,6 +44,7 @@
             name: local-path
             annotations:
               storageclass.kubernetes.io/is-default-class: "true"
+
     - name: Download metrics-server manifest
       ansible.builtin.get_url:
         url: "https://github.com/kubernetes-sigs/metrics-server/releases/download/{{ metrics_server_version }}/components.yaml"
@@ -61,3 +62,92 @@
         src: "~/addons/metrics-server-{{ metrics_server_version }}.yaml"
         state: present
         wait: true
+
+    - name: Download helm
+      ansible.builtin.get_url:
+        url: "https://get.helm.sh/helm-{{ helm_version }}-linux-amd64.tar.gz"
+        dest: "/home/{{ ansible_user }}/addons/helm-{{ helm_version }}-linux-amd64.tar.gz"
+        checksum: "sha256:https://get.helm.sh/helm-{{ helm_version }}-linux-amd64.tar.gz.sha256sum"
+        mode: "0644"
+
+    - name: Install helm
+      ansible.builtin.unarchive:
+        src: "/home/{{ ansible_user }}/addons/helm-{{ helm_version }}-linux-amd64.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        include:
+          - linux-amd64/helm
+        extra_opts:
+          - --strip-components=1
+        creates: /usr/local/bin/helm
+      become: true
+
+    - name: Add Traefik chart repo
+      kubernetes.core.helm_repository:
+        name: traefik
+        repo_url: https://traefik.github.io/charts
+
+    - name: Install Traefik
+      kubernetes.core.helm:
+        name: traefik
+        chart_ref: traefik/traefik
+        chart_version: "{{ traefik_chart_version }}"
+        release_namespace: ingress-system
+        create_namespace: true
+        wait: true
+        values:
+          service:
+            spec:
+              type: NodePort
+          ports:
+            web:
+              nodePort: 30081
+          ingressClass:
+            name: traefik
+            isDefaultClass: false
+          providers:
+            kubernetesIngress:
+              enabled: true
+
+    - name: Add site names to CoreDNS
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: coredns
+            namespace: kube-system
+          data:
+            Corefile: "{{ lookup('ansible.builtin.template', 'coredns-Corefile.j2') }}"
+
+    - name: Read Gitea SSH host key
+      ansible.builtin.command: "ssh-keyscan -t ed25519 -p {{ git_ssh_port }} {{ git_name }}"
+      delegate_to: localhost
+      register: git_host_key
+      changed_when: false
+      check_mode: false
+
+    - name: Add Argo CD chart repo
+      kubernetes.core.helm_repository:
+        name: argo
+        repo_url: https://argoproj.github.io/argo-helm
+
+    - name: Install Argo CD
+      kubernetes.core.helm:
+        name: argocd
+        chart_ref: argo/argo-cd
+        chart_version: "{{ argocd_chart_version }}"
+        release_namespace: argocd
+        create_namespace: true
+        wait: true
+        values:
+          dex:
+            enabled: false
+          notifications:
+            enabled: false
+          configs:
+            params:
+              server.insecure: true
+            ssh:
+              extraHosts: "{{ git_host_key.stdout }}\n"
