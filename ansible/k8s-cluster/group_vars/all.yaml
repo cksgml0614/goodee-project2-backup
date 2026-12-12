@@ -14,3 +14,6 @@ traefik_chart_version: 43.1.0                        # addons
 git_name: git.zerodefect.internal                    # addons, coredns-Corefile
 git_ssh_port: 2222                                   # addons
 argocd_chart_version: 10.11.7                        # addons
+sealed_secrets_chart_version: 2.22.0                 # addons
+argocd_hostname: zd-argocd.lab.terminal-lab.kr       # addons
+ingress_node: zd-k8s-worker-1                        # addons

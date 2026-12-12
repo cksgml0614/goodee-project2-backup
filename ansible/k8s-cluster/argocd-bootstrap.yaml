@@ -1,0 +1,30 @@
+- name: Connect Argo CD to the app repo
+  hosts: control
+  become: false
+  vars:
+    ksdd2_repo_url: "ssh://git@{{ git_name }}:{{ git_ssh_port }}/zerodefect/ksdd2-mlops.git"
+    ksdd2_revision: main
+    ksdd2_repo_key_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ssh/argocd-ksdd2-mlops"
+  tasks:
+    - name: Add app repo to Argo CD
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: repo-ksdd2-mlops
+            namespace: argocd
+            labels:
+              argocd.argoproj.io/secret-type: repository
+          type: Opaque
+          data:
+            type: "{{ 'git' | b64encode }}"
+            url: "{{ ksdd2_repo_url | b64encode }}"
+            sshPrivateKey: "{{ (lookup('ansible.builtin.file', ksdd2_repo_key_file) + '\n') | b64encode }}"
+      no_log: true
+
+    - name: Create root app
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ lookup('ansible.builtin.template', 'argocd-root-app.yaml.j2') | from_yaml }}"

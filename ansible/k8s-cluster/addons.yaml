@@ -107,7 +107,10 @@
             isDefaultClass: false
           providers:
             kubernetesIngress:
-              enabled: true
+              publishedService:
+                enabled: false
+              ingressEndpoint:
+                ip: "{{ hostvars[ingress_node].ansible_host }}"
 
     - name: Add site names to CoreDNS
       kubernetes.core.k8s:
@@ -151,3 +154,23 @@
               server.insecure: true
             ssh:
               extraHosts: "{{ git_host_key.stdout }}\n"
+          server:
+            ingress:
+              enabled: true
+              ingressClassName: traefik
+              hostname: "{{ argocd_hostname }}"
+
+    - name: Add Sealed Secrets chart repo
+      kubernetes.core.helm_repository:
+        name: sealed-secrets
+        repo_url: https://bitnami.github.io/sealed-secrets
+
+    - name: Install Sealed Secrets controller
+      kubernetes.core.helm:
+        name: sealed-secrets
+        chart_ref: sealed-secrets/sealed-secrets
+        chart_version: "{{ sealed_secrets_chart_version }}"
+        release_namespace: kube-system
+        wait: true
+        values:
+          fullnameOverride: sealed-secrets-controller
