@@ -1,0 +1,30 @@
+global
+    log /dev/log local0
+    maxconn 4096
+    user haproxy
+    group haproxy
+    daemon
+
+defaults
+    mode tcp
+    log global
+    option tcplog
+    timeout connect 5s
+    timeout client 1m
+    timeout server 1m
+
+frontend ingress
+    bind *:{{ lb_frontend_port }}
+    default_backend traefik
+
+backend traefik
+    balance roundrobin
+{% for node in lb_backend_nodes %}
+    server {{ node }} {{ hostvars[node].ansible_host }}:{{ traefik_nodeport }} check inter 2s fall 3 rise 2
+{% endfor %}
+
+frontend stats
+    bind 127.0.0.1:8404
+    mode http
+    stats enable
+    stats uri /stats

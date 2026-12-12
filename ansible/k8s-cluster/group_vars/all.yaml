@@ -16,4 +16,6 @@ git_ssh_port: 2222                                   # addons
 argocd_chart_version: 10.11.7                        # addons
 sealed_secrets_chart_version: 2.22.0                 # addons
 argocd_hostname: zd-argocd.lab.terminal-lab.kr       # addons
-ingress_node: zd-k8s-worker-1                        # addons
+traefik_nodeport: 30081                              # addons, lb
+lb_frontend_port: 80                                 # lb
+lb_backend_nodes: [zd-k8s-worker-1, zd-k8s-worker-3] # lb

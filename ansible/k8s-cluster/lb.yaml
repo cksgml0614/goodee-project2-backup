@@ -1,0 +1,36 @@
+- name: Load balancer
+  hosts: lb
+  become: true
+  tasks:
+    - name: Install HAProxy
+      ansible.builtin.dnf:
+        name: [haproxy, python3-libsemanage]
+        state: present
+
+    - name: Allow HAProxy to connect to any port
+      ansible.posix.seboolean:
+        name: haproxy_connect_any
+        state: true
+        persistent: true
+
+    - name: Write HAProxy config
+      ansible.builtin.template:
+        src: haproxy.cfg.j2
+        dest: /etc/haproxy/haproxy.cfg
+        owner: root
+        group: root
+        mode: "0644"
+        validate: haproxy -c -f %s
+      notify: Reload HAProxy
+
+    - name: Start HAProxy
+      ansible.builtin.systemd:
+        name: haproxy
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload HAProxy
+      ansible.builtin.systemd:
+        name: haproxy
+        state: reloaded

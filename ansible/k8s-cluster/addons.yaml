@@ -96,12 +96,24 @@
         create_namespace: true
         wait: true
         values:
+          deployment:
+            replicas: 2
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: traefik
+          podDisruptionBudget:
+            enabled: true
+            minAvailable: 1
           service:
             spec:
               type: NodePort
           ports:
             web:
-              nodePort: 30081
+              nodePort: "{{ traefik_nodeport }}"
           ingressClass:
             name: traefik
             isDefaultClass: false
@@ -110,8 +122,7 @@
               publishedService:
                 enabled: false
               ingressEndpoint:
-                ip: "{{ hostvars[ingress_node].ansible_host }}"
-
+                ip: "{{ hostvars[groups['lb'][0]].ansible_host }}"
     - name: Add site names to CoreDNS
       kubernetes.core.k8s:
         state: present
