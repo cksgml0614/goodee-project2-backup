@@ -25,3 +25,4 @@ node_roles: [ingress, storage]                       # addons
 storage_namespace: storage-system                    # addons
 seaweedfs_version: 4.57.0                            # addons
 seaweedfs_csi_version: 0.2.49                        # addons
+cnpg_chart_version: 0.28.3                           # addons

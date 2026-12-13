@@ -124,6 +124,20 @@
           seaweedfsFiler: "seaweedfs-filer.{{ storage_namespace }}:8888"
           storageClassName: seaweedfs
 
+    - name: Add CloudNativePG chart repo
+      kubernetes.core.helm_repository:
+        name: cnpg
+        repo_url: https://cloudnative-pg.github.io/charts
+
+    - name: Install CloudNativePG operator
+      kubernetes.core.helm:
+        name: cnpg
+        chart_ref: cnpg/cloudnative-pg
+        chart_version: "{{ cnpg_chart_version }}"
+        release_namespace: cnpg-system
+        create_namespace: true
+        wait: true
+
     - name: Install Traefik
       kubernetes.core.helm:
         name: traefik
