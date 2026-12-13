@@ -1,0 +1,21 @@
+master:
+  replicas: {{ groups['storage'] | length }}
+  defaultReplication: "001"
+  volumeSizeLimitMB: 512
+  data: {type: persistentVolumeClaim, size: 1Gi, storageClass: local-path}
+  logs: {type: emptyDir}
+  nodeSelector: |
+    zerodefect/storage: "true"
+volume:
+  replicas: {{ groups['storage'] | length }}
+  dataDirs:
+    - {name: data1, type: persistentVolumeClaim, storageClass: local-path, size: 10Gi, maxVolumes: 0}
+  logs: {type: emptyDir}
+  nodeSelector: |
+    zerodefect/storage: "true"
+filer:
+  replicas: {{ groups['storage'] | length }}
+  data: {type: persistentVolumeClaim, size: 1Gi, storageClass: local-path}
+  logs: {type: emptyDir}
+  nodeSelector: |
+    zerodefect/storage: "true"

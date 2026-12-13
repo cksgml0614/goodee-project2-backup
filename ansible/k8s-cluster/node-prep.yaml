@@ -29,7 +29,8 @@
         content: |
           overlay
           br_netfilter
-          
+          fuse
+
     # 커널 모듈 활성화(overlay,br_netfilter)
     - name: Load kernel modules now
       community.general.modprobe:
@@ -38,6 +39,7 @@
       loop:
         - overlay
         - br_netfilter
+        - fuse
 
     # 스위치 설정(L3)
     - name: Set sysctl for Kubernetes

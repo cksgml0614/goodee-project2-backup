@@ -87,16 +87,42 @@
         name: traefik
         repo_url: https://traefik.github.io/charts
 
-    - name: Label ingress nodes
+    - name: Label node roles
       kubernetes.core.k8s:
         state: patched
         kind: Node
-        name: "{{ item }}.{{ node_domain }}"
+        name: "{{ item.1 }}.{{ node_domain }}"
         definition:
           metadata:
-            labels:
-              zerodefect/ingress: "true"
-      loop: "{{ groups['ingress'] }}"
+            labels: "{{ {'zerodefect/' ~ item.0: 'true'} }}"
+      loop: "{{ node_roles | product(groups['workers']) | list }}"
+      when: item.1 in groups[item.0]
+    - name: Add SeaweedFS chart repos
+      kubernetes.core.helm_repository:
+        name: "{{ item.name }}"
+        repo_url: "{{ item.url }}"
+      loop:
+        - {name: seaweedfs, url: "https://seaweedfs.github.io/seaweedfs/helm"}
+        - {name: seaweedfs-csi-driver, url: "https://seaweedfs.github.io/seaweedfs-csi-driver/helm"}
+
+    - name: Install SeaweedFS
+      kubernetes.core.helm:
+        name: seaweedfs
+        chart_ref: seaweedfs/seaweedfs
+        chart_version: "{{ seaweedfs_version }}"
+        release_namespace: "{{ storage_namespace }}"
+        create_namespace: true
+        values: "{{ lookup('ansible.builtin.template', 'templates/seaweedfs-values.yaml.j2') | from_yaml }}"
+
+    - name: Install SeaweedFS CSI driver
+      kubernetes.core.helm:
+        name: seaweedfs-csi-driver
+        chart_ref: seaweedfs-csi-driver/seaweedfs-csi-driver
+        chart_version: "{{ seaweedfs_csi_version }}"
+        release_namespace: "{{ storage_namespace }}"
+        values:
+          seaweedfsFiler: "seaweedfs-filer.{{ storage_namespace }}:8888"
+          storageClassName: seaweedfs
 
     - name: Install Traefik
       kubernetes.core.helm:

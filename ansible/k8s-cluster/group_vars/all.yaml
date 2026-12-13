@@ -21,3 +21,7 @@ lb_frontend_port: 80                                 # lb
 node_domain: novalocal                               # addons
 tekton_pipelines_version: v1.15.6                    # addons
 tekton_triggers_version: v0.37.5                     # addons
+node_roles: [ingress, storage]                       # addons
+storage_namespace: storage-system                    # addons
+seaweedfs_version: 4.57.0                            # addons
+seaweedfs_csi_version: 0.2.49                        # addons
