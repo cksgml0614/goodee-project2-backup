@@ -87,6 +87,17 @@
         name: traefik
         repo_url: https://traefik.github.io/charts
 
+    - name: Label ingress nodes
+      kubernetes.core.k8s:
+        state: patched
+        kind: Node
+        name: "{{ item }}.{{ node_domain }}"
+        definition:
+          metadata:
+            labels:
+              zerodefect/ingress: "true"
+      loop: "{{ groups['ingress'] }}"
+
     - name: Install Traefik
       kubernetes.core.helm:
         name: traefik
@@ -96,6 +107,8 @@
         create_namespace: true
         wait: true
         values:
+          nodeSelector:
+            zerodefect/ingress: "true"
           deployment:
             replicas: 2
           topologySpreadConstraints:
@@ -185,3 +198,29 @@
         wait: true
         values:
           fullnameOverride: sealed-secrets-controller
+
+    - name: Download Tekton Pipelines manifest
+      ansible.builtin.get_url:
+        url: "https://github.com/tektoncd/pipeline/releases/download/{{ tekton_pipelines_version }}/release.yaml"
+        dest: "~/addons/tekton-pipelines-{{ tekton_pipelines_version }}.yaml"
+        mode: "0644"
+
+    - name: Install Tekton Pipelines
+      kubernetes.core.k8s:
+        src: "~/addons/tekton-pipelines-{{ tekton_pipelines_version }}.yaml"
+        state: present
+        wait: true
+
+    - name: Download Tekton Triggers manifests
+      ansible.builtin.get_url:
+        url: "https://github.com/tektoncd/triggers/releases/download/{{ tekton_triggers_version }}/{{ item }}.yaml"
+        dest: "~/addons/tekton-triggers-{{ item }}-{{ tekton_triggers_version }}.yaml"
+        mode: "0644"
+      loop: [release, interceptors]
+
+    - name: Install Tekton Triggers
+      kubernetes.core.k8s:
+        src: "~/addons/tekton-triggers-{{ item }}-{{ tekton_triggers_version }}.yaml"
+        state: present
+        wait: "{{ item == 'interceptors' }}"
+      loop: [release, interceptors]

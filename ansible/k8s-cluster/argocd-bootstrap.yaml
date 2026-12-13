@@ -5,6 +5,9 @@
     ksdd2_repo_url: "ssh://git@{{ git_name }}:{{ git_ssh_port }}/zerodefect/ksdd2-mlops.git"
     ksdd2_revision: main
     ksdd2_repo_key_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ssh/argocd-ksdd2-mlops"
+    ci_namespace: ksdd2-ci
+    ci_write_key_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.ssh/tekton-ksdd2-mlops"
+    ci_webhook_secret_file: "{{ lookup('ansible.builtin.env', 'HOME') }}/.secrets/gitea-webhook-ksdd2"
   tasks:
     - name: Add app repo to Argo CD
       kubernetes.core.k8s:
@@ -28,3 +31,42 @@
       kubernetes.core.k8s:
         state: present
         definition: "{{ lookup('ansible.builtin.template', 'argocd-root-app.yaml.j2') | from_yaml }}"
+    - name: Make CI namespace
+      kubernetes.core.k8s:
+        state: present
+        definition: {apiVersion: v1, kind: Namespace, metadata: {name: "{{ ci_namespace }}"}}
+
+    - name: Read Gitea SSH host key
+      ansible.builtin.command: "ssh-keyscan -t ed25519 -p {{ git_ssh_port }} {{ git_name }}"
+      delegate_to: localhost
+      register: git_host_key
+      changed_when: false
+      check_mode: false
+
+    - name: Add git keys for CI
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata: {name: "{{ item.name }}", namespace: "{{ ci_namespace }}"}
+          type: Opaque
+          data:
+            ssh-privatekey: "{{ (lookup('ansible.builtin.file', item.file) + '\n') | b64encode }}"
+            known_hosts: "{{ (git_host_key.stdout + '\n') | b64encode }}"
+      loop:
+        - {name: git-read, file: "{{ ksdd2_repo_key_file }}"}
+        - {name: git-write, file: "{{ ci_write_key_file }}"}
+      loop_control: {label: "{{ item.name }}"}
+      no_log: true
+    - name: Add Gitea webhook secret for CI
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata: {name: gitea-webhook, namespace: "{{ ci_namespace }}"}
+          type: Opaque
+          data:
+            token: "{{ lookup('ansible.builtin.file', ci_webhook_secret_file) | b64encode }}"
+      no_log: true

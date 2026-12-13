@@ -19,7 +19,7 @@ frontend ingress
 
 backend traefik
     balance roundrobin
-{% for node in lb_backend_nodes %}
+{% for node in groups['ingress'] %}
     server {{ node }} {{ hostvars[node].ansible_host }}:{{ traefik_nodeport }} check inter 2s fall 3 rise 2
 {% endfor %}
 

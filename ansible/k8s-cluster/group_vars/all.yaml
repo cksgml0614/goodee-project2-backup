@@ -18,4 +18,6 @@ sealed_secrets_chart_version: 2.22.0                 # addons
 argocd_hostname: zd-argocd.lab.terminal-lab.kr       # addons
 traefik_nodeport: 30081                              # addons, lb
 lb_frontend_port: 80                                 # lb
-lb_backend_nodes: [zd-k8s-worker-1, zd-k8s-worker-3] # lb
+node_domain: novalocal                               # addons
+tekton_pipelines_version: v1.15.6                    # addons
+tekton_triggers_version: v0.37.5                     # addons
