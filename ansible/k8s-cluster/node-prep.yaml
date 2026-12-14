@@ -73,6 +73,7 @@
         block: |
           {{ hostvars[groups['control'][0]].ansible_host }} {{ control_plane_endpoint }}
           {{ hostvars[groups['registry'][0]].ansible_host }} {{ registry_name }}
+          {{ hostvars[groups['git'][0]].ansible_host }} {{ git_name }}
 
     # Kubernetes 저장소 설정
     - name: Add Kubernetes repo

@@ -42,6 +42,15 @@
         - calico_operator.rc != 0
         - "'AlreadyExists' not in calico_operator.stderr"
 
+    - name: Wait for Calico CRDs
+      ansible.builtin.command: >-
+        kubectl wait --for=condition=Established --timeout=120s
+        crd/installations.operator.tigera.io
+        crd/apiservers.operator.tigera.io
+        crd/goldmanes.operator.tigera.io
+        crd/whiskers.operator.tigera.io
+      changed_when: false
+
     - name: Write Calico settings
       ansible.builtin.template:
         src: calico-resources.yaml.j2
