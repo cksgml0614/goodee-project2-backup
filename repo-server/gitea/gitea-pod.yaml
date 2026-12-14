@@ -50,7 +50,7 @@ spec:
     - name: GITEA__server__LFS_START_SERVER
       value: "true"
     - name: GITEA__webhook__ALLOWED_HOST_LIST
-      value: 192.168.0.84
+      value: 192.168.0.84/32
     volumeMounts:
     - name: data
       mountPath: /var/lib/gitea
