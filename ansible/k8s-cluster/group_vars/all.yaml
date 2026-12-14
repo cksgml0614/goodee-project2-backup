@@ -15,7 +15,7 @@ git_name: git.zerodefect.internal                    # addons, coredns-Corefile
 git_ssh_port: 2222                                   # addons
 argocd_chart_version: 10.11.7                        # addons
 sealed_secrets_chart_version: 2.22.0                 # addons
-argocd_hostname: zd-argocd.lab.terminal-lab.kr       # addons
+argocd_hostname: zd-argocd.127.0.0.1.nip.io          # addons
 traefik_nodeport: 30081                              # addons, lb
 lb_frontend_port: 80                                 # lb
 node_domain: novalocal                               # addons
@@ -26,3 +26,4 @@ storage_namespace: storage-system                    # addons
 seaweedfs_version: 4.57.0                            # addons
 seaweedfs_csi_version: 0.2.49                        # addons
 cnpg_chart_version: 0.28.3                           # addons
+

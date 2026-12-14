@@ -12,6 +12,7 @@
         name: haproxy_connect_any
         state: true
         persistent: true
+      when: ansible_selinux.status == "enabled"
 
     - name: Write HAProxy config
       ansible.builtin.template:
