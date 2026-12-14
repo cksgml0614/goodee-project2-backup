@@ -32,7 +32,10 @@
       kubernetes.core.k8s:
         src: "~/addons/local-path-storage-{{ local_path_version }}.yaml"
         state: present
-        wait: true
+
+    - name: Wait for local-path provisioner
+      ansible.builtin.command: kubectl -n local-path-storage rollout status deploy/local-path-provisioner --timeout=180s
+      changed_when: false
 
     - name: Make local-path the default StorageClass
       kubernetes.core.k8s:
